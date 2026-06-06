@@ -596,14 +596,14 @@ CxPlatDataPathGetGatewayAddresses(
 //
 
 //
-// When using CXPLAT_UDP_CONFIG, keep in mind the assumptions made by MsQuic core/datapath code about the config:
+// When using CXPLAT_SOCKET_CONFIG, keep in mind the assumptions made by MsQuic core/datapath code about the config:
 //      - A server listener MUST specify a NULL remote address AND a wildcard local address.
 //      - A client connection MUST specify a non-NULL remote address.
 //      - A remote address MUST NOT be a wildcard address.
 //      - A client connection can specify anything for the local address: NULL, wildcard, any <ip/port tupple>.
 //        If NULL, the datapath will assume an IPv6 socket local address.
 //
-typedef struct CXPLAT_UDP_CONFIG {
+typedef struct CXPLAT_SOCKET_CONFIG {
     const QUIC_ADDR* LocalAddress;      // optional
     const QUIC_ADDR* RemoteAddress;     // optional
     CXPLAT_SOCKET_FLAGS Flags;
@@ -622,7 +622,7 @@ typedef struct CXPLAT_UDP_CONFIG {
     uint8_t CibirIdOffsetSrc;           // CIBIR ID offset in source CID
     uint8_t CibirIdOffsetDst;           // CIBIR ID offset in destination CID
     uint8_t CibirId[6];                 // CIBIR ID data
-} CXPLAT_UDP_CONFIG;
+} CXPLAT_SOCKET_CONFIG;
 
 //
 // Converts a CIBIR ID byte array to a uint64 for trace logging.
@@ -651,7 +651,7 @@ _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 CxPlatSocketCreateUdp(
     _In_ CXPLAT_DATAPATH* Datapath,
-    _In_ const CXPLAT_UDP_CONFIG* Config,
+    _In_ const CXPLAT_SOCKET_CONFIG* Config,
     _Out_ CXPLAT_SOCKET** Socket
     );
 

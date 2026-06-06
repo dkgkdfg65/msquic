@@ -1374,7 +1374,7 @@ CxPlatSocketContextIoEventComplete(
 QUIC_STATUS
 CxPlatSocketCreateUdp(
     _In_ CXPLAT_DATAPATH* Datapath,
-    _In_ const CXPLAT_UDP_CONFIG* Config,
+    _In_ const CXPLAT_SOCKET_CONFIG* Config,
     _Out_ CXPLAT_SOCKET** NewBinding
     )
 {

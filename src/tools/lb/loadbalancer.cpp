@@ -29,18 +29,18 @@ struct LbInterface {
     QUIC_ADDR LocalAddress;
 
     LbInterface(_In_ const QUIC_ADDR* Address, bool IsPublic) : IsPublic(IsPublic) {
-        CXPLAT_UDP_CONFIG UdpConfig = {0};
-        UdpConfig.LocalAddress = nullptr;
-        UdpConfig.RemoteAddress = nullptr;
-        UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-        UdpConfig.InterfaceIndex = 0;
-        UdpConfig.CallbackContext = this;
+        CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+        SocketConfig.LocalAddress = nullptr;
+        SocketConfig.RemoteAddress = nullptr;
+        SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+        SocketConfig.InterfaceIndex = 0;
+        SocketConfig.CallbackContext = this;
         if (IsPublic) {
-            UdpConfig.LocalAddress = Address;
-            CxPlatSocketCreateUdp(Datapath, &UdpConfig, &Socket);
+            SocketConfig.LocalAddress = Address;
+            CxPlatSocketCreateUdp(Datapath, &SocketConfig, &Socket);
         } else {
-            UdpConfig.RemoteAddress = Address;
-            CxPlatSocketCreateUdp(Datapath, &UdpConfig, &Socket);
+            SocketConfig.RemoteAddress = Address;
+            CxPlatSocketCreateUdp(Datapath, &SocketConfig, &Socket);
         }
         if (!Socket) {
             printf("CxPlatSocketCreateUdp failed.\n");

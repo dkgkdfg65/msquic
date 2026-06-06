@@ -328,45 +328,45 @@ MsQuicListenerStart(
         goto Error;
     }
 
-    CXPLAT_UDP_CONFIG UdpConfig = {0};
-    UdpConfig.LocalAddress = &BindingLocalAddress;
-    UdpConfig.RemoteAddress = NULL;
-    UdpConfig.Flags = CXPLAT_SOCKET_FLAG_SHARE | CXPLAT_SOCKET_SERVER_OWNED; // Listeners always share the binding.
-    UdpConfig.InterfaceIndex = 0;
+    CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+    SocketConfig.LocalAddress = &BindingLocalAddress;
+    SocketConfig.RemoteAddress = NULL;
+    SocketConfig.Flags = CXPLAT_SOCKET_FLAG_SHARE | CXPLAT_SOCKET_SERVER_OWNED; // Listeners always share the binding.
+    SocketConfig.InterfaceIndex = 0;
 #ifdef QUIC_COMPARTMENT_ID
-    UdpConfig.CompartmentId = QuicCompartmentIdGetCurrent();
+    SocketConfig.CompartmentId = QuicCompartmentIdGetCurrent();
 #endif
 #ifdef QUIC_OWNING_PROCESS
-    UdpConfig.OwningProcess = NULL;     // Owning process not supported for listeners.
+    SocketConfig.OwningProcess = NULL;     // Owning process not supported for listeners.
 #endif
     if (Listener->Partitioned) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_PARTITIONED;
-        UdpConfig.PartitionIndex = Listener->PartitionIndex;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_PARTITIONED;
+        SocketConfig.PartitionIndex = Listener->PartitionIndex;
     }
 
     // for RAW datapath
-    UdpConfig.CibirIdLength = Listener->CibirId[0];
-    UdpConfig.CibirIdOffsetSrc = MsQuicLib.CidServerIdLength + 2;
-    UdpConfig.CibirIdOffsetDst = MsQuicLib.CidServerIdLength + 2;
-    if (UdpConfig.CibirIdLength) {
-        CXPLAT_DBG_ASSERT(UdpConfig.CibirIdLength <= sizeof(UdpConfig.CibirId));
+    SocketConfig.CibirIdLength = Listener->CibirId[0];
+    SocketConfig.CibirIdOffsetSrc = MsQuicLib.CidServerIdLength + 2;
+    SocketConfig.CibirIdOffsetDst = MsQuicLib.CidServerIdLength + 2;
+    if (SocketConfig.CibirIdLength) {
+        CXPLAT_DBG_ASSERT(SocketConfig.CibirIdLength <= sizeof(SocketConfig.CibirId));
         CxPlatCopyMemory(
-            UdpConfig.CibirId,
+            SocketConfig.CibirId,
             &Listener->CibirId[2],
-            UdpConfig.CibirIdLength);
+            SocketConfig.CibirIdLength);
     }
 
     if (MsQuicLib.Settings.XdpEnabled) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
     }
     if (MsQuicLib.Settings.QTIPEnabled) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
     }
 
     CXPLAT_TEL_ASSERT(Listener->Binding == NULL);
     Status =
         QuicLibraryGetBinding(
-            &UdpConfig,
+            &SocketConfig,
             &Listener->Binding);
     if (QUIC_FAILED(Status)) {
         QuicTraceEvent(

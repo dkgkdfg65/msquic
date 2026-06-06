@@ -1880,30 +1880,30 @@ QuicConnStart(
         Connection,
         CASTED_CLOG_BYTEARRAY(sizeof(Path->Route.RemoteAddress), &Path->Route.RemoteAddress));
 
-    CXPLAT_UDP_CONFIG UdpConfig = {0};
-    UdpConfig.LocalAddress = Connection->State.LocalAddressSet ? &Path->Route.LocalAddress : NULL;
-    UdpConfig.RemoteAddress = &Path->Route.RemoteAddress;
-    UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-    UdpConfig.InterfaceIndex = Connection->State.LocalInterfaceSet ? (uint32_t)Path->Route.LocalAddress.Ipv6.sin6_scope_id : 0; // NOLINT(google-readability-casting)
-    UdpConfig.PartitionIndex = QuicPartitionIdGetIndex(Connection->PartitionID);
+    CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+    SocketConfig.LocalAddress = Connection->State.LocalAddressSet ? &Path->Route.LocalAddress : NULL;
+    SocketConfig.RemoteAddress = &Path->Route.RemoteAddress;
+    SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+    SocketConfig.InterfaceIndex = Connection->State.LocalInterfaceSet ? (uint32_t)Path->Route.LocalAddress.Ipv6.sin6_scope_id : 0; // NOLINT(google-readability-casting)
+    SocketConfig.PartitionIndex = QuicPartitionIdGetIndex(Connection->PartitionID);
 #ifdef QUIC_COMPARTMENT_ID
-    UdpConfig.CompartmentId = Configuration->CompartmentId;
+    SocketConfig.CompartmentId = Configuration->CompartmentId;
 #endif
 #ifdef QUIC_OWNING_PROCESS
-    UdpConfig.OwningProcess = Configuration->OwningProcess;
+    SocketConfig.OwningProcess = Configuration->OwningProcess;
 #endif
 
     if (Connection->State.ShareBinding) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_SHARE;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_SHARE;
     }
     if (Connection->Settings.XdpEnabled) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
     }
     if (Connection->Settings.QTIPEnabled) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
     }
     if (Connection->State.Partitioned) {
-        UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_PARTITIONED;
+        SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_PARTITIONED;
     }
 
     //
@@ -1911,7 +1911,7 @@ QuicConnStart(
     //
     Status =
         QuicLibraryGetBinding(
-            &UdpConfig,
+            &SocketConfig,
             &Path->Binding);
     if (QUIC_FAILED(Status)) {
         goto Exit;
@@ -6311,29 +6311,29 @@ QuicConnParamSet(
 
             QUIC_BINDING* OldBinding = Connection->Paths[0].Binding;
 
-            CXPLAT_UDP_CONFIG UdpConfig = {0};
-            UdpConfig.LocalAddress = LocalAddress;
-            UdpConfig.RemoteAddress = &Connection->Paths[0].Route.RemoteAddress;
-            UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-            UdpConfig.InterfaceIndex = 0;
+            CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+            SocketConfig.LocalAddress = LocalAddress;
+            SocketConfig.RemoteAddress = &Connection->Paths[0].Route.RemoteAddress;
+            SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+            SocketConfig.InterfaceIndex = 0;
 #ifdef QUIC_COMPARTMENT_ID
-            UdpConfig.CompartmentId = Connection->Configuration->CompartmentId;
+            SocketConfig.CompartmentId = Connection->Configuration->CompartmentId;
 #endif
 #ifdef QUIC_OWNING_PROCESS
-            UdpConfig.OwningProcess = Connection->Configuration->OwningProcess;
+            SocketConfig.OwningProcess = Connection->Configuration->OwningProcess;
 #endif
             if (Connection->State.ShareBinding) {
-                UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_SHARE;
+                SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_SHARE;
             }
             if (Connection->Settings.XdpEnabled) {
-                UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
+                SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_XDP;
             }
             if (Connection->Settings.QTIPEnabled) {
-                UdpConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
+                SocketConfig.Flags |= CXPLAT_SOCKET_FLAG_QTIP;
             }
             Status =
                 QuicLibraryGetBinding(
-                    &UdpConfig,
+                    &SocketConfig,
                     &Connection->Paths[0].Binding);
             if (QUIC_FAILED(Status)) {
                 Connection->Paths[0].Binding = OldBinding;

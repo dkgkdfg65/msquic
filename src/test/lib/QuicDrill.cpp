@@ -174,20 +174,20 @@ struct DrillSender {
             ServerAddress.Ipv6.sin6_port = NetworkPort;
         }
 
-        CXPLAT_UDP_CONFIG UdpConfig = {0};
-        UdpConfig.LocalAddress = nullptr;
-        UdpConfig.RemoteAddress = &ServerAddress;
-        UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-        UdpConfig.InterfaceIndex = 0;
-        UdpConfig.CallbackContext = this;
+        CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+        SocketConfig.LocalAddress = nullptr;
+        SocketConfig.RemoteAddress = &ServerAddress;
+        SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+        SocketConfig.InterfaceIndex = 0;
+        SocketConfig.CallbackContext = this;
 #ifdef QUIC_OWNING_PROCESS
-        UdpConfig.OwningProcess = QuicProcessGetCurrentProcess();
+        SocketConfig.OwningProcess = QuicProcessGetCurrentProcess();
 #endif
 
         Status =
             CxPlatSocketCreateUdp(
                 Datapath,
-                &UdpConfig,
+                &SocketConfig,
                 &Binding);
         if (QUIC_FAILED(Status)) {
             TEST_FAILURE("Binding failed: 0x%x", Status);

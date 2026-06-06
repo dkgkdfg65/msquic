@@ -339,16 +339,16 @@ void RunAttackValidInitial(CXPLAT_SOCKET* Binding)
 CXPLAT_THREAD_CALLBACK(RunAttackThread, /* Context */)
 {
     CXPLAT_SOCKET* Binding;
-    CXPLAT_UDP_CONFIG UdpConfig = {0};
-    UdpConfig.LocalAddress = nullptr;
-    UdpConfig.RemoteAddress = &ServerAddress;
-    UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-    UdpConfig.InterfaceIndex = 0;
-    UdpConfig.CallbackContext = nullptr;
+    CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+    SocketConfig.LocalAddress = nullptr;
+    SocketConfig.RemoteAddress = &ServerAddress;
+    SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+    SocketConfig.InterfaceIndex = 0;
+    SocketConfig.CallbackContext = nullptr;
     QUIC_STATUS Status =
         CxPlatSocketCreateUdp(
             Datapath,
-            &UdpConfig,
+            &SocketConfig,
             &Binding);
     if (QUIC_FAILED(Status)) {
         printf("CxPlatSocketCreateUdp failed, 0x%x\n", Status);

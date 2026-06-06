@@ -36,7 +36,7 @@ CXPLAT_STATIC_ASSERT(
 _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 QuicBindingInitialize(
-    _In_ const CXPLAT_UDP_CONFIG* UdpConfig,
+    _In_ const CXPLAT_SOCKET_CONFIG* SocketConfig,
     _Outptr_ QUIC_BINDING** NewBinding
     )
 {
@@ -56,12 +56,12 @@ QuicBindingInitialize(
     }
 
     Binding->RefCount = 0; // No refs until it's added to the library's list
-    Binding->Exclusive = !(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_SHARE);
-    Binding->ServerOwned = !!(UdpConfig->Flags & CXPLAT_SOCKET_SERVER_OWNED);
-    Binding->Connected = UdpConfig->RemoteAddress == NULL ? FALSE : TRUE;
-    Binding->Partitioned = !!(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_PARTITIONED);
+    Binding->Exclusive = !(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_SHARE);
+    Binding->ServerOwned = !!(SocketConfig->Flags & CXPLAT_SOCKET_SERVER_OWNED);
+    Binding->Connected = SocketConfig->RemoteAddress == NULL ? FALSE : TRUE;
+    Binding->Partitioned = !!(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_PARTITIONED);
     if (Binding->Partitioned) {
-        Binding->PartitionIndex = UdpConfig->PartitionIndex;
+        Binding->PartitionIndex = SocketConfig->PartitionIndex;
     }
     Binding->StatelessOperCount = 0;
     CxPlatDispatchRwLockInitialize(&Binding->RwLock);
@@ -87,12 +87,12 @@ QuicBindingInitialize(
         QUIC_VERSION_RESERVED;
 
 #ifdef QUIC_COMPARTMENT_ID
-    Binding->CompartmentId = UdpConfig->CompartmentId;
+    Binding->CompartmentId = SocketConfig->CompartmentId;
 
     BOOLEAN RevertCompartmentId = FALSE;
     QUIC_COMPARTMENT_ID PrevCompartmentId = QuicCompartmentIdGetCurrent();
-    if (PrevCompartmentId != UdpConfig->CompartmentId) {
-        Status = QuicCompartmentIdSetCurrent(UdpConfig->CompartmentId);
+    if (PrevCompartmentId != SocketConfig->CompartmentId) {
+        Status = QuicCompartmentIdSetCurrent(SocketConfig->CompartmentId);
         if (QUIC_FAILED(Status)) {
             QuicTraceEvent(
                 BindingErrorStatus,
@@ -108,37 +108,37 @@ QuicBindingInitialize(
 
 #if QUIC_TEST_DATAPATH_HOOKS_ENABLED
     QUIC_TEST_DATAPATH_HOOKS* Hooks = MsQuicLib.TestDatapathHooks;
-    CXPLAT_UDP_CONFIG HookUdpConfig = *UdpConfig;
+    CXPLAT_SOCKET_CONFIG HookSocketConfig = *SocketConfig;
     if (Hooks != NULL) {
         QUIC_ADDR RemoteAddressCopy;
-        if (UdpConfig->RemoteAddress != NULL) {
-            RemoteAddressCopy = *UdpConfig->RemoteAddress;
+        if (SocketConfig->RemoteAddress != NULL) {
+            RemoteAddressCopy = *SocketConfig->RemoteAddress;
         }
         QUIC_ADDR LocalAddressCopy;
-        if (UdpConfig->LocalAddress != NULL) {
-            LocalAddressCopy = *UdpConfig->LocalAddress;
+        if (SocketConfig->LocalAddress != NULL) {
+            LocalAddressCopy = *SocketConfig->LocalAddress;
         }
         Hooks->Create(
-            UdpConfig->RemoteAddress != NULL ? &RemoteAddressCopy : NULL,
-            UdpConfig->LocalAddress != NULL ? &LocalAddressCopy : NULL);
+            SocketConfig->RemoteAddress != NULL ? &RemoteAddressCopy : NULL,
+            SocketConfig->LocalAddress != NULL ? &LocalAddressCopy : NULL);
 
-        HookUdpConfig.LocalAddress = (UdpConfig->LocalAddress != NULL) ? &LocalAddressCopy : NULL;
-        HookUdpConfig.RemoteAddress = (UdpConfig->RemoteAddress != NULL) ? &RemoteAddressCopy : NULL;
-        HookUdpConfig.CallbackContext = Binding;
+        HookSocketConfig.LocalAddress = (SocketConfig->LocalAddress != NULL) ? &LocalAddressCopy : NULL;
+        HookSocketConfig.RemoteAddress = (SocketConfig->RemoteAddress != NULL) ? &RemoteAddressCopy : NULL;
+        HookSocketConfig.CallbackContext = Binding;
 
         Status =
             CxPlatSocketCreateUdp(
                 MsQuicLib.Datapath,
-                &HookUdpConfig,
+                &HookSocketConfig,
                 &Binding->Socket);
     } else {
 #endif
-        ((CXPLAT_UDP_CONFIG*)UdpConfig)->CallbackContext = Binding;
+        ((CXPLAT_SOCKET_CONFIG*)SocketConfig)->CallbackContext = Binding;
 
         Status =
             CxPlatSocketCreateUdp(
                 MsQuicLib.Datapath,
-                UdpConfig,
+                SocketConfig,
                 &Binding->Socket);
 #if QUIC_TEST_DATAPATH_HOOKS_ENABLED
     }
@@ -165,7 +165,7 @@ QuicBindingInitialize(
     QuicBindingGetRemoteAddress(Binding, &DatapathRemoteAddr);
     QuicTraceEvent(
         BindingCreated,
-        "[bind][%p] Created, Udp=%p LocalAddr=%!ADDR! RemoteAddr=%!ADDR!",
+        "[bind][%p] Created, Socket=%p LocalAddr=%!ADDR! RemoteAddr=%!ADDR!",
         Binding,
         Binding->Socket,
         CASTED_CLOG_BYTEARRAY(sizeof(DatapathLocalAddr), &DatapathLocalAddr),
@@ -262,7 +262,7 @@ QuicBindingTraceRundown(
     QuicBindingGetRemoteAddress(Binding, &DatapathRemoteAddr);
     QuicTraceEvent(
         BindingRundown,
-        "[bind][%p] Rundown, Udp=%p LocalAddr=%!ADDR! RemoteAddr=%!ADDR!",
+        "[bind][%p] Rundown, Socket=%p LocalAddr=%!ADDR! RemoteAddr=%!ADDR!",
         Binding,
         Binding->Socket,
         CASTED_CLOG_BYTEARRAY(sizeof(DatapathLocalAddr), &DatapathLocalAddr),

@@ -1215,7 +1215,7 @@ _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 SocketCreateUdp(
     _In_ CXPLAT_DATAPATH* Datapath,
-    _In_ const CXPLAT_UDP_CONFIG* Config,
+    _In_ const CXPLAT_SOCKET_CONFIG* Config,
     _Out_ CXPLAT_SOCKET** NewSocket
     )
 {

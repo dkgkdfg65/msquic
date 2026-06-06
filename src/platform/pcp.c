@@ -180,19 +180,19 @@ CxPlatPcpInitialize(
     PcpContext->ClientCallback = Handler;
     PcpContext->GatewayCount = GatewayAddressesCount;
 
-    CXPLAT_UDP_CONFIG UdpConfig = {0};
-    UdpConfig.LocalAddress = NULL;
-    UdpConfig.Flags = CXPLAT_SOCKET_FLAG_PCP;
-    UdpConfig.InterfaceIndex = 0;
-    UdpConfig.CallbackContext = PcpContext;
+    CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+    SocketConfig.LocalAddress = NULL;
+    SocketConfig.Flags = CXPLAT_SOCKET_FLAG_PCP;
+    SocketConfig.InterfaceIndex = 0;
+    SocketConfig.CallbackContext = PcpContext;
 
     for (uint32_t i = 0; i < GatewayAddressesCount; ++i) {
         QuicAddrSetPort(&GatewayAddresses[i], CXPLAT_PCP_PORT);
-        UdpConfig.RemoteAddress = &GatewayAddresses[i];
+        SocketConfig.RemoteAddress = &GatewayAddresses[i];
         Status =
             CxPlatSocketCreateUdp(
                 Datapath,
-                &UdpConfig,
+                &SocketConfig,
                 &PcpContext->GatewaySockets[i]);
         if (QUIC_FAILED(Status)) {
             goto Exit;

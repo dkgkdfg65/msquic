@@ -566,17 +566,17 @@ struct CxPlatSocket {
         _In_ CXPLAT_SOCKET_FLAGS InternalFlags = CXPLAT_SOCKET_FLAG_NONE
         ) noexcept
     {
-        CXPLAT_UDP_CONFIG UdpConfig = {0};
-        UdpConfig.LocalAddress = LocalAddress;
-        UdpConfig.RemoteAddress = RemoteAddress;
-        UdpConfig.Flags = InternalFlags;
-        UdpConfig.InterfaceIndex = 0;
-        UdpConfig.CallbackContext = CallbackContext;
-        UdpConfig.CibirIdLength = CibirIdLength;
+        CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+        SocketConfig.LocalAddress = LocalAddress;
+        SocketConfig.RemoteAddress = RemoteAddress;
+        SocketConfig.Flags = InternalFlags;
+        SocketConfig.InterfaceIndex = 0;
+        SocketConfig.CallbackContext = CallbackContext;
+        SocketConfig.CibirIdLength = CibirIdLength;
         InitStatus =
             CxPlatSocketCreateUdp(
                 Datapath,
-                &UdpConfig,
+                &SocketConfig,
                 &Socket);
 #ifdef _WIN32
         if (InitStatus == HRESULT_FROM_WIN32(WSAEACCES)) {

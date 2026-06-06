@@ -609,7 +609,7 @@ Exit:
 QUIC_STATUS
 CxPlatSocketContextInitialize(
     _Inout_ CXPLAT_SOCKET_CONTEXT* SocketContext,
-    _In_ const CXPLAT_UDP_CONFIG* Config,
+    _In_ const CXPLAT_SOCKET_CONFIG* Config,
     _In_ const uint16_t PartitionIndex,
     _In_ CXPLAT_SOCKET_TYPE SocketType
     )
@@ -1253,7 +1253,7 @@ CxPlatSocketContextStartMultiRecv(
 QUIC_STATUS
 SocketCreateUdp(
     _In_ CXPLAT_DATAPATH* Datapath,
-    _In_ const CXPLAT_UDP_CONFIG* Config,
+    _In_ const CXPLAT_SOCKET_CONFIG* Config,
     _Out_ CXPLAT_SOCKET** NewBinding
     )
 {

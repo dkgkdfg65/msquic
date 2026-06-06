@@ -298,7 +298,7 @@ CXPLAT_DATAPATH_UNREACHABLE_CALLBACK QuicBindingUnreachable;
 _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 QuicBindingInitialize(
-    _In_ const CXPLAT_UDP_CONFIG* UdpConfig,
+    _In_ const CXPLAT_SOCKET_CONFIG* SocketConfig,
     _Outptr_ QUIC_BINDING** NewBinding
     );
 

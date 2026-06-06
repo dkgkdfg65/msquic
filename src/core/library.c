@@ -2289,12 +2289,12 @@ MsQuicClose(
 _IRQL_requires_max_(DISPATCH_LEVEL)
 QUIC_BINDING*
 QuicLibraryLookupBinding(
-    _In_ const CXPLAT_UDP_CONFIG* UdpConfig
+    _In_ const CXPLAT_SOCKET_CONFIG* SocketConfig
     )
 {
-    const QUIC_ADDR* LocalAddress = UdpConfig->LocalAddress;
-    const QUIC_ADDR* RemoteAddress = UdpConfig->RemoteAddress;
-    BOOLEAN EnableQtip = !!(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_QTIP);
+    const QUIC_ADDR* LocalAddress = SocketConfig->LocalAddress;
+    const QUIC_ADDR* RemoteAddress = SocketConfig->RemoteAddress;
+    BOOLEAN EnableQtip = !!(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_QTIP);
 
     for (CXPLAT_LIST_ENTRY* Link = MsQuicLib.Bindings.Flink;
         Link != &MsQuicLib.Bindings;
@@ -2304,7 +2304,7 @@ QuicLibraryLookupBinding(
             CXPLAT_CONTAINING_RECORD(Link, QUIC_BINDING, Link);
 
 #ifdef QUIC_COMPARTMENT_ID
-        if (UdpConfig->CompartmentId != Binding->CompartmentId) {
+        if (SocketConfig->CompartmentId != Binding->CompartmentId) {
             continue;
         }
 #endif
@@ -2353,7 +2353,7 @@ QuicLibraryLookupBinding(
 _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 QuicLibraryGetBinding(
-    _In_ const CXPLAT_UDP_CONFIG* UdpConfig,
+    _In_ const CXPLAT_SOCKET_CONFIG* SocketConfig,
     _Outptr_ QUIC_BINDING** NewBinding
     )
 {
@@ -2361,11 +2361,11 @@ QuicLibraryGetBinding(
     QUIC_BINDING* Binding;
     QUIC_ADDR NewLocalAddress;
     const BOOLEAN PortUnspecified =
-        UdpConfig->LocalAddress == NULL || QuicAddrGetPort(UdpConfig->LocalAddress) == 0;
-    const BOOLEAN ShareBinding = !!(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_SHARE);
-    const BOOLEAN ServerOwned = !!(UdpConfig->Flags & CXPLAT_SOCKET_SERVER_OWNED);
-    const BOOLEAN Partitioned = !!(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_PARTITIONED);
-    const BOOLEAN EnableQtip = !!(UdpConfig->Flags & CXPLAT_SOCKET_FLAG_QTIP);
+        SocketConfig->LocalAddress == NULL || QuicAddrGetPort(SocketConfig->LocalAddress) == 0;
+    const BOOLEAN ShareBinding = !!(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_SHARE);
+    const BOOLEAN ServerOwned = !!(SocketConfig->Flags & CXPLAT_SOCKET_SERVER_OWNED);
+    const BOOLEAN Partitioned = !!(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_PARTITIONED);
+    const BOOLEAN EnableQtip = !!(SocketConfig->Flags & CXPLAT_SOCKET_FLAG_QTIP);
 
 #ifdef QUIC_SHARED_EPHEMERAL_WORKAROUND
     //
@@ -2397,12 +2397,12 @@ SharedEphemeralRetry:
     Status = QUIC_STATUS_NOT_FOUND;
     CxPlatDispatchLockAcquire(&MsQuicLib.DatapathLock);
     Binding =
-        QuicLibraryLookupBinding(UdpConfig);
+        QuicLibraryLookupBinding(SocketConfig);
     if (Binding != NULL) {
         if (!ShareBinding || Binding->Exclusive ||
             (ServerOwned != Binding->ServerOwned) ||
             (Partitioned != Binding->Partitioned) ||
-            (Partitioned && UdpConfig->PartitionIndex != Binding->PartitionIndex) ||
+            (Partitioned && SocketConfig->PartitionIndex != Binding->PartitionIndex) ||
             (!Binding->Connected && QuicBindingGetQtipEnabled(Binding) != EnableQtip)) {
             //
             // The binding does already exist, but cannot be shared with the
@@ -2430,8 +2430,8 @@ SharedEphemeralRetry:
     if (Status != QUIC_STATUS_NOT_FOUND) {
 #ifdef QUIC_SHARED_EPHEMERAL_WORKAROUND
         if (QUIC_FAILED(Status) && SharedEphemeralWorkAround) {
-            CXPLAT_DBG_ASSERT(UdpConfig->LocalAddress);
-            QuicAddrSetPort((QUIC_ADDR*)UdpConfig->LocalAddress, QuicAddrGetPort(UdpConfig->LocalAddress) + 1);
+            CXPLAT_DBG_ASSERT(SocketConfig->LocalAddress);
+            QuicAddrSetPort((QUIC_ADDR*)SocketConfig->LocalAddress, QuicAddrGetPort(SocketConfig->LocalAddress) + 1);
             goto SharedEphemeralRetry;
         }
 #endif // QUIC_SHARED_EPHEMERAL_WORKAROUND
@@ -2446,13 +2446,13 @@ NewBinding:
 
     Status =
         QuicBindingInitialize(
-            UdpConfig,
+            SocketConfig,
             NewBinding);
     if (QUIC_FAILED(Status)) {
 #ifdef QUIC_SHARED_EPHEMERAL_WORKAROUND
         if (SharedEphemeralWorkAround) {
-            CXPLAT_DBG_ASSERT(UdpConfig->LocalAddress);
-            QuicAddrSetPort((QUIC_ADDR*)UdpConfig->LocalAddress, QuicAddrGetPort(UdpConfig->LocalAddress) + 1);
+            CXPLAT_DBG_ASSERT(SocketConfig->LocalAddress);
+            QuicAddrSetPort((QUIC_ADDR*)SocketConfig->LocalAddress, QuicAddrGetPort(SocketConfig->LocalAddress) + 1);
             goto SharedEphemeralRetry;
         }
 #endif // QUIC_SHARED_EPHEMERAL_WORKAROUND
@@ -2475,13 +2475,13 @@ NewBinding:
         // tuple, so we need to do collision detection based on the whole
         // 4-tuple.
         //
-        CXPLAT_UDP_CONFIG Config = {0};
+        CXPLAT_SOCKET_CONFIG Config = {0};
 #ifdef QUIC_COMPARTMENT_ID
-        Config.CompartmentId = UdpConfig->CompartmentId;
+        Config.CompartmentId = SocketConfig->CompartmentId;
 #endif
         Config.LocalAddress = &NewLocalAddress;
-        Config.RemoteAddress = UdpConfig->RemoteAddress;
-        Config.Flags = UdpConfig->Flags;
+        Config.RemoteAddress = SocketConfig->RemoteAddress;
+        Config.Flags = SocketConfig->Flags;
         Binding =
             QuicLibraryLookupBinding(&Config);
     } else {
@@ -2490,13 +2490,13 @@ NewBinding:
         // local tuple, so we just do collision detection based on the local
         // tuple.
         //
-        CXPLAT_UDP_CONFIG Config = {0};
+        CXPLAT_SOCKET_CONFIG Config = {0};
 #ifdef QUIC_COMPARTMENT_ID
-        Config.CompartmentId = UdpConfig->CompartmentId;
+        Config.CompartmentId = SocketConfig->CompartmentId;
 #endif
         Config.LocalAddress = &NewLocalAddress;
         Config.RemoteAddress = NULL;
-        Config.Flags = UdpConfig->Flags;
+        Config.Flags = SocketConfig->Flags;
         Binding =
             QuicLibraryLookupBinding(&Config);
     }
@@ -2547,8 +2547,8 @@ NewBinding:
             // one.
             //
             SharedEphemeralWorkAround = TRUE;
-            ((CXPLAT_UDP_CONFIG*)UdpConfig)->LocalAddress = &NewLocalAddress;
-            QuicAddrSetPort((QUIC_ADDR*)UdpConfig->LocalAddress, QuicAddrGetPort(UdpConfig->LocalAddress) + 1);
+            ((CXPLAT_SOCKET_CONFIG*)SocketConfig)->LocalAddress = &NewLocalAddress;
+            QuicAddrSetPort((QUIC_ADDR*)SocketConfig->LocalAddress, QuicAddrGetPort(SocketConfig->LocalAddress) + 1);
             goto SharedEphemeralRetry;
 #else
             Status = QUIC_STATUS_INTERNAL_ERROR;
@@ -2564,8 +2564,8 @@ NewBinding:
             *NewBinding = NULL;
 #ifdef QUIC_SHARED_EPHEMERAL_WORKAROUND
             if (SharedEphemeralWorkAround) {
-                CXPLAT_DBG_ASSERT(UdpConfig->LocalAddress);
-                QuicAddrSetPort((QUIC_ADDR*)UdpConfig->LocalAddress, QuicAddrGetPort(UdpConfig->LocalAddress) + 1);
+                CXPLAT_DBG_ASSERT(SocketConfig->LocalAddress);
+                QuicAddrSetPort((QUIC_ADDR*)SocketConfig->LocalAddress, QuicAddrGetPort(SocketConfig->LocalAddress) + 1);
                 goto SharedEphemeralRetry;
             }
 #endif // QUIC_SHARED_EPHEMERAL_WORKAROUND

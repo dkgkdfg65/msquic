@@ -1691,16 +1691,16 @@ void SetupAndFuzz() {
     // Create a client socket to send fuzzed packets to the server
     //
     CXPLAT_SOCKET* Binding;
-    CXPLAT_UDP_CONFIG UdpConfig = {0};
-    UdpConfig.LocalAddress = nullptr;
-    UdpConfig.RemoteAddress = &sockAddr;
-    UdpConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
-    UdpConfig.InterfaceIndex = 0;
-    UdpConfig.CallbackContext = nullptr;
+    CXPLAT_SOCKET_CONFIG SocketConfig = {0};
+    SocketConfig.LocalAddress = nullptr;
+    SocketConfig.RemoteAddress = &sockAddr;
+    SocketConfig.Flags = CXPLAT_SOCKET_FLAG_NONE;
+    SocketConfig.InterfaceIndex = 0;
+    SocketConfig.CallbackContext = nullptr;
     MUST_SUCCEED(
         CxPlatSocketCreateUdp(
             Datapath,
-            &UdpConfig,
+            &SocketConfig,
             &Binding));
 
     CXPLAT_ROUTE Route = {0};

@@ -127,13 +127,13 @@ PerfServer::Init(
     // Set up the special UDP listener to allow remote tear down.
     //
     QuicAddr TeardownLocalAddress {QUIC_ADDRESS_FAMILY_INET, (uint16_t)9999};
-    CXPLAT_UDP_CONFIG UdpConfig = {&TeardownLocalAddress.SockAddr, 0};
-    UdpConfig.CallbackContext = this;
+    CXPLAT_SOCKET_CONFIG SocketConfig = {&TeardownLocalAddress.SockAddr, 0};
+    SocketConfig.CallbackContext = this;
 #ifdef QUIC_OWNING_PROCESS
-    UdpConfig.OwningProcess = QuicProcessGetCurrentProcess();
+    SocketConfig.OwningProcess = QuicProcessGetCurrentProcess();
 #endif
 
-    QUIC_STATUS Status = CxPlatSocketCreateUdp(Datapath, &UdpConfig, &TeardownBinding);
+    QUIC_STATUS Status = CxPlatSocketCreateUdp(Datapath, &SocketConfig, &TeardownBinding);
     if (QUIC_FAILED(Status)) {
         TeardownBinding = nullptr;
         WriteOutput("Failed to initialize teardown binding: %d\n", Status);

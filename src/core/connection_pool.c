@@ -179,12 +179,12 @@ QuicConnPoolGetStartingLocalAddress(
     )
 {
     CXPLAT_SOCKET* Socket = NULL;
-    CXPLAT_UDP_CONFIG UdpConfig;
-    CxPlatZeroMemory(&UdpConfig, sizeof(UdpConfig));
-    UdpConfig.Flags = SocketFlags;
-    UdpConfig.RemoteAddress = RemoteAddress;
+    CXPLAT_SOCKET_CONFIG SocketConfig;
+    CxPlatZeroMemory(&SocketConfig, sizeof(SocketConfig));
+    SocketConfig.Flags = SocketFlags;
+    SocketConfig.RemoteAddress = RemoteAddress;
     QUIC_STATUS Status =
-        CxPlatSocketCreateUdp(MsQuicLib.Datapath, &UdpConfig, &Socket);
+        CxPlatSocketCreateUdp(MsQuicLib.Datapath, &SocketConfig, &Socket);
     if (QUIC_SUCCEEDED(Status)) {
         CXPLAT_DBG_ASSERT(Socket != NULL);
         CxPlatSocketGetLocalAddress(Socket, LocalAddress);
