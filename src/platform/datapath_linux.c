@@ -260,7 +260,7 @@ CxPlatSocketHandleError(
             ErrNum == EHOSTUNREACH ||
             ErrNum == ENETUNREACH) {
             if (!SocketContext->Binding->PcpBinding) {
-                SocketContext->Binding->Datapath->UdpHandlers.Unreachable(
+                SocketContext->Binding->Datapath->DgramHandlers.Unreachable(
                     SocketContext->Binding,
                     SocketContext->Binding->ClientContext,
                     &SocketContext->Binding->RemoteAddress);
@@ -269,7 +269,7 @@ CxPlatSocketHandleError(
     } else {
         if (!SocketContext->Binding->DisconnectIndicated) {
             SocketContext->Binding->DisconnectIndicated = TRUE;
-            SocketContext->Binding->Datapath->TcpHandlers.Connect(
+            SocketContext->Binding->Datapath->ConnHandlers.Connect(
                 SocketContext->Binding,
                 SocketContext->Binding->ClientContext,
                 FALSE);

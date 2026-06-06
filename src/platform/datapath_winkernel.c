@@ -677,8 +677,8 @@ _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 DataPathInitialize(
     _In_ uint32_t ClientRecvDataLength,
-    _In_opt_ const CXPLAT_UDP_DATAPATH_CALLBACKS* UdpCallbacks,
-    _In_opt_ const CXPLAT_TCP_DATAPATH_CALLBACKS* TcpCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_DGRAM_CALLBACKS* DgramCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_CONN_CALLBACKS* ConnCallbacks,
     _In_ CXPLAT_WORKER_POOL* WorkerPool,
     _In_ CXPLAT_DATAPATH_INIT_CONFIG* InitConfig,
     _Out_ CXPLAT_DATAPATH** NewDataPath
@@ -696,7 +696,7 @@ DataPathInitialize(
     };
     ULONG NoTdi = WSK_TDI_BEHAVIOR_BYPASS_TDI;
 
-    UNREFERENCED_PARAMETER(TcpCallbacks);
+    UNREFERENCED_PARAMETER(ConnCallbacks);
     UNREFERENCED_PARAMETER(WorkerPool);
 
     if (NewDataPath == NULL) {
@@ -704,8 +704,8 @@ DataPathInitialize(
         Datapath = NULL;
         goto Exit;
     }
-    if (UdpCallbacks != NULL) {
-        if (UdpCallbacks->Receive == NULL || UdpCallbacks->Unreachable == NULL) {
+    if (DgramCallbacks != NULL) {
+        if (DgramCallbacks->Receive == NULL || DgramCallbacks->Unreachable == NULL) {
             Status = QUIC_STATUS_INVALID_PARAMETER;
             Datapath = NULL;
             goto Exit;
@@ -728,8 +728,8 @@ DataPathInitialize(
     }
 
     RtlZeroMemory(Datapath, DatapathLength);
-    if (UdpCallbacks) {
-        Datapath->UdpHandlers = *UdpCallbacks;
+    if (DgramCallbacks) {
+        Datapath->DgramHandlers = *DgramCallbacks;
     }
     Datapath->ClientRecvDataLength = ClientRecvDataLength;
     Datapath->ProcCount = (uint32_t)CxPlatProcCount();
@@ -2186,8 +2186,8 @@ CxPlatDataPathSocketReceive(
 #endif
 
             if (!Binding->PcpBinding) {
-                CXPLAT_DBG_ASSERT(Binding->Datapath->UdpHandlers.Unreachable);
-                Binding->Datapath->UdpHandlers.Unreachable(
+                CXPLAT_DBG_ASSERT(Binding->Datapath->DgramHandlers.Unreachable);
+                Binding->Datapath->DgramHandlers.Unreachable(
                     Binding,
                     Binding->ClientContext,
                     &RemoteAddr);
@@ -2357,7 +2357,7 @@ CxPlatDataPathSocketReceive(
         // Indicate all accepted datagrams.
         //
         if (!Binding->PcpBinding) {
-            Binding->Datapath->UdpHandlers.Receive(
+            Binding->Datapath->DgramHandlers.Receive(
                 Binding,
                 Binding->ClientContext,
                 RecvDataChain);

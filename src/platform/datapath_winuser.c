@@ -601,8 +601,8 @@ _IRQL_requires_max_(PASSIVE_LEVEL)
 QUIC_STATUS
 DataPathInitialize(
     _In_ uint32_t ClientRecvDataLength,
-    _In_opt_ const CXPLAT_UDP_DATAPATH_CALLBACKS* UdpCallbacks,
-    _In_opt_ const CXPLAT_TCP_DATAPATH_CALLBACKS* TcpCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_DGRAM_CALLBACKS* DgramCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_CONN_CALLBACKS* ConnCallbacks,
     _In_ CXPLAT_WORKER_POOL* WorkerPool,
     _In_ CXPLAT_DATAPATH_INIT_CONFIG* InitConfig,
     _Out_ CXPLAT_DATAPATH** NewDatapath
@@ -617,16 +617,16 @@ DataPathInitialize(
     if (NewDatapath == NULL) {
         return QUIC_STATUS_INVALID_PARAMETER;
     }
-    if (UdpCallbacks != NULL) {
-        if (UdpCallbacks->Receive == NULL || UdpCallbacks->Unreachable == NULL) {
+    if (DgramCallbacks != NULL) {
+        if (DgramCallbacks->Receive == NULL || DgramCallbacks->Unreachable == NULL) {
             return QUIC_STATUS_INVALID_PARAMETER;
         }
     }
-    if (TcpCallbacks != NULL) {
-        if (TcpCallbacks->Accept == NULL ||
-            TcpCallbacks->Connect == NULL ||
-            TcpCallbacks->Receive == NULL ||
-            TcpCallbacks->SendComplete == NULL) {
+    if (ConnCallbacks != NULL) {
+        if (ConnCallbacks->Accept == NULL ||
+            ConnCallbacks->Connect == NULL ||
+            ConnCallbacks->Receive == NULL ||
+            ConnCallbacks->SendComplete == NULL) {
             return QUIC_STATUS_INVALID_PARAMETER;
         }
     }
@@ -659,11 +659,11 @@ DataPathInitialize(
     }
 
     RtlZeroMemory(Datapath, DatapathLength);
-    if (UdpCallbacks) {
-        Datapath->UdpHandlers = *UdpCallbacks;
+    if (DgramCallbacks) {
+        Datapath->DgramHandlers = *DgramCallbacks;
     }
-    if (TcpCallbacks) {
-        Datapath->TcpHandlers = *TcpCallbacks;
+    if (ConnCallbacks) {
+        Datapath->ConnHandlers = *ConnCallbacks;
     }
     Datapath->WorkerPool = WorkerPool;
 
@@ -1226,7 +1226,7 @@ SocketCreateUdp(
     INET_PORT_RESERVATION_INSTANCE PortReservation;
     int Result, Option;
 
-    CXPLAT_DBG_ASSERT(Datapath->UdpHandlers.Receive != NULL || Config->Flags & CXPLAT_SOCKET_FLAG_PCP);
+    CXPLAT_DBG_ASSERT(Datapath->DgramHandlers.Receive != NULL || Config->Flags & CXPLAT_SOCKET_FLAG_PCP);
     CXPLAT_DBG_ASSERT(IsServerSocket || Config->PartitionIndex < Datapath->PartitionCount);
     CXPLAT_DBG_ASSERT(Config->CibirIdLength <= sizeof(Config->CibirId));
 
@@ -1925,7 +1925,7 @@ CxPlatSocketCreateTcpInternal(
     DWORD BytesReturned;
     uint16_t PartitionIndex;
 
-    CXPLAT_DBG_ASSERT(Datapath->TcpHandlers.Receive != NULL);
+    CXPLAT_DBG_ASSERT(Datapath->ConnHandlers.Receive != NULL);
 
     CXPLAT_SOCKET_PROC* SocketProc = NULL;
     uint32_t RawSocketLength = CxPlatGetRawSocketSize() + sizeof(CXPLAT_SOCKET_PROC);
@@ -2199,7 +2199,7 @@ SocketCreateTcpListener(
     int Result;
     int Option;
 
-    CXPLAT_DBG_ASSERT(Datapath->TcpHandlers.Receive != NULL);
+    CXPLAT_DBG_ASSERT(Datapath->ConnHandlers.Receive != NULL);
 
     CXPLAT_SOCKET_PROC* SocketProc = NULL;
     uint32_t RawSocketLength = CxPlatGetRawSocketSize() + sizeof(CXPLAT_SOCKET_PROC);
@@ -2780,7 +2780,7 @@ CxPlatDataPathSocketProcessAcceptCompletion(
             goto Error;
         }
 
-        QUIC_STATUS Status = Datapath->TcpHandlers.Accept(
+        QUIC_STATUS Status = Datapath->ConnHandlers.Accept(
             ListenerSocketProc->Parent,
             ListenerSocketProc->Parent->ClientContext,
             ListenerSocketProc->AcceptSocket,
@@ -2847,7 +2847,7 @@ CxPlatDataPathSocketProcessConnectCompletion(
             0,
             "ConnectEx Completed!");
 
-        SocketProc->Parent->Datapath->TcpHandlers.Connect(
+        SocketProc->Parent->Datapath->ConnHandlers.Connect(
             SocketProc->Parent,
             SocketProc->Parent->ClientContext,
             TRUE);
@@ -2865,7 +2865,7 @@ CxPlatDataPathSocketProcessConnectCompletion(
             IoResult,
             "ConnectEx completion");
 
-        SocketProc->Parent->Datapath->TcpHandlers.Connect(
+        SocketProc->Parent->Datapath->ConnHandlers.Connect(
             SocketProc->Parent,
             SocketProc->Parent->ClientContext,
             FALSE);
@@ -3062,7 +3062,7 @@ CxPlatDataPathUdpRecvComplete(
                 ErrorCode,
                 CASTED_CLOG_BYTEARRAY(sizeof(*RemoteAddr), RemoteAddr));
 #endif
-            SocketProc->Parent->Datapath->UdpHandlers.Unreachable(
+            SocketProc->Parent->Datapath->DgramHandlers.Unreachable(
                 SocketProc->Parent,
                 SocketProc->Parent->ClientContext,
                 RemoteAddr);
@@ -3236,7 +3236,7 @@ CxPlatDataPathUdpRecvComplete(
         CXPLAT_DBG_ASSERT(RecvDataChain);
 
         if (!SocketProc->Parent->PcpBinding) {
-            SocketProc->Parent->Datapath->UdpHandlers.Receive(
+            SocketProc->Parent->Datapath->DgramHandlers.Receive(
                 SocketProc->Parent,
                 SocketProc->Parent->ClientContext,
                 RecvDataChain);
@@ -3335,7 +3335,7 @@ CxPlatDataPathTcpRecvComplete(
         //
         if (!SocketProc->Parent->DisconnectIndicated) {
             SocketProc->Parent->DisconnectIndicated = TRUE;
-            SocketProc->Parent->Datapath->TcpHandlers.Connect(
+            SocketProc->Parent->Datapath->ConnHandlers.Connect(
                 SocketProc->Parent,
                 SocketProc->Parent->ClientContext,
                 FALSE);
@@ -3349,7 +3349,7 @@ CxPlatDataPathTcpRecvComplete(
         if (NumberOfBytesTransferred == 0) {
             if (!SocketProc->Parent->DisconnectIndicated) {
                 SocketProc->Parent->DisconnectIndicated = TRUE;
-                SocketProc->Parent->Datapath->TcpHandlers.Connect(
+                SocketProc->Parent->Datapath->ConnHandlers.Connect(
                     SocketProc->Parent,
                     SocketProc->Parent->ClientContext,
                     FALSE);
@@ -3386,7 +3386,7 @@ CxPlatDataPathTcpRecvComplete(
         IoBlock->ReferenceCount++;
         IoBlock = NULL;
 
-        SocketProc->Parent->Datapath->TcpHandlers.Receive(
+        SocketProc->Parent->Datapath->ConnHandlers.Receive(
             SocketProc->Parent,
             SocketProc->Parent->ClientContext,
             Data);
@@ -3816,7 +3816,7 @@ CxPlatSendDataComplete(
 
     if (SocketProc->Parent->Type != CXPLAT_SOCKET_UDP) {
         if (CxPlatRundownAcquire(&SocketProc->RundownRef)) {
-            SocketProc->Parent->Datapath->TcpHandlers.SendComplete(
+            SocketProc->Parent->Datapath->ConnHandlers.SendComplete(
                 SocketProc->Parent,
                 SocketProc->Parent->ClientContext,
                 IoResult,

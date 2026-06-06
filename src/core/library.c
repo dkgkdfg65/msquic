@@ -877,7 +877,7 @@ QuicLibraryLazyInitialize(
     BOOLEAN AcquireLock
     )
 {
-    const CXPLAT_UDP_DATAPATH_CALLBACKS DatapathCallbacks = {
+    const CXPLAT_DATAPATH_DGRAM_CALLBACKS DatapathCallbacks = {
         QuicBindingReceive,
         QuicBindingUnreachable,
     };
@@ -920,7 +920,7 @@ QuicLibraryLazyInitialize(
         CxPlatDataPathInitialize(
             sizeof(QUIC_RX_PACKET),
             &DatapathCallbacks,
-            NULL,                   // TcpCallbacks
+            NULL,                   // ConnCallbacks
             MsQuicLib.WorkerPool,
             &InitConfig,
             &MsQuicLib.Datapath);

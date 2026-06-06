@@ -343,7 +343,7 @@ typedef struct CXPLAT_DATAPATH {
     //
     // UDP handlers.
     //
-    CXPLAT_UDP_DATAPATH_CALLBACKS UdpHandlers;
+    CXPLAT_DATAPATH_DGRAM_CALLBACKS DgramHandlers;
 
     //
     // The Worker pool
@@ -431,21 +431,21 @@ CxPlatProcessorContextInitialize(
 QUIC_STATUS
 CxPlatDataPathInitialize(
     _In_ uint32_t ClientRecvDataLength,
-    _In_opt_ const CXPLAT_UDP_DATAPATH_CALLBACKS* UdpCallbacks,
-    _In_opt_ const CXPLAT_TCP_DATAPATH_CALLBACKS* TcpCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_DGRAM_CALLBACKS* DgramCallbacks,
+    _In_opt_ const CXPLAT_DATAPATH_CONN_CALLBACKS* ConnCallbacks,
     _In_ CXPLAT_WORKER_POOL* WorkerPool,
     _In_ CXPLAT_DATAPATH_INIT_CONFIG* InitConfig,
     _Out_ CXPLAT_DATAPATH** NewDataPath
     )
 {
-    UNREFERENCED_PARAMETER(TcpCallbacks);
+    UNREFERENCED_PARAMETER(ConnCallbacks);
     UNREFERENCED_PARAMETER(InitConfig);
 
     if (NewDataPath == NULL) {
         return QUIC_STATUS_INVALID_PARAMETER;
     }
-    if (UdpCallbacks != NULL) {
-        if (UdpCallbacks->Receive == NULL || UdpCallbacks->Unreachable == NULL) {
+    if (DgramCallbacks != NULL) {
+        if (DgramCallbacks->Receive == NULL || DgramCallbacks->Unreachable == NULL) {
             return QUIC_STATUS_INVALID_PARAMETER;
         }
     }
@@ -468,8 +468,8 @@ CxPlatDataPathInitialize(
     }
 
     CxPlatZeroMemory(Datapath, DatapathLength);
-    if (UdpCallbacks) {
-        Datapath->UdpHandlers = *UdpCallbacks;
+    if (DgramCallbacks) {
+        Datapath->DgramHandlers = *DgramCallbacks;
     }
     Datapath->WorkerPool = WorkerPool;
     Datapath->PartitionCount = 1; //CxPlatWorkerPoolGetCount(WorkerPool); // Darwin only supports a single receiver
@@ -1189,8 +1189,8 @@ CxPlatSocketContextRecvComplete(
     RecvPacket->PartitionIndex = SocketContext->DatapathPartition->PartitionIndex;
 
     if (!SocketContext->Binding->PcpBinding) {
-        CXPLAT_DBG_ASSERT(SocketContext->Binding->Datapath->UdpHandlers.Receive);
-        SocketContext->Binding->Datapath->UdpHandlers.Receive(
+        CXPLAT_DBG_ASSERT(SocketContext->Binding->Datapath->DgramHandlers.Receive);
+        SocketContext->Binding->Datapath->DgramHandlers.Receive(
             SocketContext->Binding,
             SocketContext->Binding->ClientContext,
             RecvPacket);
@@ -1347,7 +1347,7 @@ CxPlatSocketContextIoEventComplete(
                         ErrNum == EHOSTUNREACH ||
                         ErrNum == ENETUNREACH) {
                         if (!SocketContext->Binding->PcpBinding) {
-                            SocketContext->Binding->Datapath->UdpHandlers.Unreachable(
+                            SocketContext->Binding->Datapath->DgramHandlers.Unreachable(
                                 SocketContext->Binding,
                                 SocketContext->Binding->ClientContext,
                                 &SocketContext->Binding->RemoteAddress);
@@ -1381,7 +1381,7 @@ CxPlatSocketCreateUdp(
     QUIC_STATUS Status = QUIC_STATUS_SUCCESS;
     BOOLEAN IsServerSocket = Config->RemoteAddress == NULL;
 
-    CXPLAT_DBG_ASSERT(Datapath->UdpHandlers.Receive != NULL || Config->Flags & CXPLAT_SOCKET_FLAG_PCP);
+    CXPLAT_DBG_ASSERT(Datapath->DgramHandlers.Receive != NULL || Config->Flags & CXPLAT_SOCKET_FLAG_PCP);
 
     uint32_t SocketCount = IsServerSocket ? Datapath->PartitionCount : 1;
     CXPLAT_FRE_ASSERT(SocketCount > 0);
@@ -1878,7 +1878,7 @@ CxPlatSendDataComplete(
 
     // TODO to add TCP
     // if (SocketContext->Parent->Type != CXPLAT_SOCKET_UDP) {
-    //     SocketContext->Parent->Datapath->TcpHandlers.SendComplete(
+    //     SocketContext->Parent->Datapath->ConnHandlers.SendComplete(
     //         SocketContext->Parent,
     //         SocketContext->Parent->ClientContext,
     //         IoResult,
@@ -2053,7 +2053,7 @@ CxPlatSocketSendInternal(
                 Status == EHOSTUNREACH ||
                 Status == ENETUNREACH) {
                 if (!SocketContext->Binding->PcpBinding) {
-                    SocketContext->Binding->Datapath->UdpHandlers.Unreachable(
+                    SocketContext->Binding->Datapath->DgramHandlers.Unreachable(
                         SocketContext->Binding,
                         SocketContext->Binding->ClientContext,
                         &SocketContext->Binding->RemoteAddress);

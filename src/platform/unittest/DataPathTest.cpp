@@ -420,24 +420,24 @@ protected:
     {
     }
 
-    const CXPLAT_UDP_DATAPATH_CALLBACKS EmptyUdpCallbacks = {
+    const CXPLAT_DATAPATH_DGRAM_CALLBACKS EmptyDgramCallbacks = {
         EmptyReceiveCallback,
         EmptyUnreachableCallback,
     };
 
-    const CXPLAT_UDP_DATAPATH_CALLBACKS UdpRecvCallbacks = {
+    const CXPLAT_DATAPATH_DGRAM_CALLBACKS UdpRecvCallbacks = {
         UdpDataRecvCallback,
         EmptyUnreachableCallback,
     };
 
-    const CXPLAT_TCP_DATAPATH_CALLBACKS EmptyTcpCallbacks = {
+    const CXPLAT_DATAPATH_CONN_CALLBACKS EmptyConnCallbacks = {
         EmptyAcceptCallback,
         EmptyConnectCallback,
         EmptyReceiveCallback,
         TcpEmptySendCompleteCallback
     };
 
-    const CXPLAT_TCP_DATAPATH_CALLBACKS TcpRecvCallbacks = {
+    const CXPLAT_DATAPATH_CONN_CALLBACKS ConnRecvCallbacks = {
         TcpAcceptCallback,
         TcpConnectCallback,
         TcpDataRecvCallback,
@@ -457,8 +457,8 @@ struct CxPlatDataPath {
     CXPLAT_DATAPATH* Datapath {nullptr};
     QUIC_STATUS InitStatus;
     CxPlatDataPath(
-        _In_opt_ const CXPLAT_UDP_DATAPATH_CALLBACKS* UdpCallbacks,
-        _In_opt_ const CXPLAT_TCP_DATAPATH_CALLBACKS* TcpCallbacks = nullptr,
+        _In_opt_ const CXPLAT_DATAPATH_DGRAM_CALLBACKS* DgramCallbacks,
+        _In_opt_ const CXPLAT_DATAPATH_CONN_CALLBACKS* ConnCallbacks = nullptr,
         _In_ uint32_t ClientRecvContextLength = 0,
         _In_opt_ QUIC_GLOBAL_EXECUTION_CONFIG* Config = nullptr
         ) noexcept
@@ -470,8 +470,8 @@ struct CxPlatDataPath {
         InitStatus =
             CxPlatDataPathInitialize(
                 ClientRecvContextLength,
-                UdpCallbacks,
-                TcpCallbacks,
+                DgramCallbacks,
+                ConnCallbacks,
                 WorkerPool,
                 &InitConfig,
                 &Datapath);
@@ -689,36 +689,36 @@ TEST_F(DataPathTest, Initialize)
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     {
-        CxPlatDataPath Datapath(&EmptyUdpCallbacks);
+        CxPlatDataPath Datapath(&EmptyDgramCallbacks);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     {
-        CxPlatDataPath Datapath(nullptr, &EmptyTcpCallbacks);
+        CxPlatDataPath Datapath(nullptr, &EmptyConnCallbacks);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     {
         QUIC_GLOBAL_EXECUTION_CONFIG Config = { QUIC_GLOBAL_EXECUTION_CONFIG_FLAG_NONE, UINT32_MAX, 0 };
-        CxPlatDataPath Datapath(&EmptyUdpCallbacks, nullptr, 0, &Config);
+        CxPlatDataPath Datapath(&EmptyDgramCallbacks, nullptr, 0, &Config);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     {
         QUIC_GLOBAL_EXECUTION_CONFIG Config = { QUIC_GLOBAL_EXECUTION_CONFIG_FLAG_NONE, 0, 0 };
-        CxPlatDataPath Datapath(&EmptyUdpCallbacks, nullptr, 0, &Config);
+        CxPlatDataPath Datapath(&EmptyDgramCallbacks, nullptr, 0, &Config);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     {
         QUIC_GLOBAL_EXECUTION_CONFIG Config = { QUIC_GLOBAL_EXECUTION_CONFIG_FLAG_NONE, UINT32_MAX, 1, {0} };
-        CxPlatDataPath Datapath(&EmptyUdpCallbacks, nullptr, 0, &Config);
+        CxPlatDataPath Datapath(&EmptyDgramCallbacks, nullptr, 0, &Config);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
     }
     if (UseDuoNic) {
         QUIC_GLOBAL_EXECUTION_CONFIG Config = { QUIC_GLOBAL_EXECUTION_CONFIG_FLAG_NONE, 0, 1, {0} };
-        CxPlatDataPath Datapath(&EmptyUdpCallbacks, nullptr, 0, &Config);
+        CxPlatDataPath Datapath(&EmptyDgramCallbacks, nullptr, 0, &Config);
         VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
         ASSERT_NE(nullptr, Datapath.Datapath);
         ASSERT_TRUE(Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_RAW, CXPLAT_SOCKET_FLAG_XDP));
@@ -729,14 +729,14 @@ TEST_F(DataPathTest, InitializeInvalid)
 {
     ASSERT_EQ(QUIC_STATUS_INVALID_PARAMETER, CxPlatDataPathInitialize(0, nullptr, nullptr, nullptr, nullptr, nullptr));
     {
-        const CXPLAT_UDP_DATAPATH_CALLBACKS InvalidUdpCallbacks = { nullptr, EmptyUnreachableCallback };
-        CxPlatDataPath Datapath(&InvalidUdpCallbacks);
+        const CXPLAT_DATAPATH_DGRAM_CALLBACKS InvalidDgramCallbacks = { nullptr, EmptyUnreachableCallback };
+        CxPlatDataPath Datapath(&InvalidDgramCallbacks);
         ASSERT_EQ(QUIC_STATUS_INVALID_PARAMETER, Datapath.GetInitStatus());
         ASSERT_EQ(nullptr, Datapath.Datapath);
     }
     {
-        const CXPLAT_UDP_DATAPATH_CALLBACKS InvalidUdpCallbacks = { EmptyReceiveCallback, nullptr };
-        CxPlatDataPath Datapath(&InvalidUdpCallbacks);
+        const CXPLAT_DATAPATH_DGRAM_CALLBACKS InvalidDgramCallbacks = { EmptyReceiveCallback, nullptr };
+        CxPlatDataPath Datapath(&InvalidDgramCallbacks);
         ASSERT_EQ(QUIC_STATUS_INVALID_PARAMETER, Datapath.GetInitStatus());
         ASSERT_EQ(nullptr, Datapath.Datapath);
     }
@@ -744,7 +744,7 @@ TEST_F(DataPathTest, InitializeInvalid)
 
 TEST_F(DataPathTest, UdpBind)
 {
-    CxPlatDataPath Datapath(&EmptyUdpCallbacks);
+    CxPlatDataPath Datapath(&EmptyDgramCallbacks);
     VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
     ASSERT_NE(nullptr, Datapath.Datapath);
 
@@ -756,7 +756,7 @@ TEST_F(DataPathTest, UdpBind)
 
 TEST_F(DataPathTest, UdpRebind)
 {
-    CxPlatDataPath Datapath(&EmptyUdpCallbacks);
+    CxPlatDataPath Datapath(&EmptyDgramCallbacks);
     VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
     ASSERT_NE(nullptr, Datapath.Datapath);
 
@@ -773,7 +773,7 @@ TEST_F(DataPathTest, UdpRebind)
 
 TEST_F(DataPathTest, UdpQeo)
 {
-    CxPlatDataPath Datapath(&EmptyUdpCallbacks);
+    CxPlatDataPath Datapath(&EmptyDgramCallbacks);
     VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
     ASSERT_NE(nullptr, Datapath.Datapath);
 
@@ -1140,7 +1140,7 @@ TEST_P(DataPathTest, MultiBindListenerSingleProcessor) {
 
 TEST_F(DataPathTest, TcpListener)
 {
-    CxPlatDataPath Datapath(nullptr, &EmptyTcpCallbacks);
+    CxPlatDataPath Datapath(nullptr, &EmptyConnCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1156,7 +1156,7 @@ TEST_F(DataPathTest, TcpListener)
 
 TEST_P(DataPathTest, TcpConnect)
 {
-    CxPlatDataPath Datapath(nullptr, &TcpRecvCallbacks);
+    CxPlatDataPath Datapath(nullptr, &ConnRecvCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1199,7 +1199,7 @@ TEST_P(DataPathTest, TcpConnect)
 
 TEST_P(DataPathTest, TcpRejectConnect)
 {
-    CxPlatDataPath Datapath(nullptr, &TcpRecvCallbacks);
+    CxPlatDataPath Datapath(nullptr, &ConnRecvCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1236,7 +1236,7 @@ TEST_P(DataPathTest, TcpRejectConnect)
 
 TEST_P(DataPathTest, TcpDisconnect)
 {
-    CxPlatDataPath Datapath(nullptr, &TcpRecvCallbacks);
+    CxPlatDataPath Datapath(nullptr, &ConnRecvCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1272,7 +1272,7 @@ TEST_P(DataPathTest, TcpDisconnect)
 
 TEST_P(DataPathTest, TcpDataClient)
 {
-    CxPlatDataPath Datapath(nullptr, &TcpRecvCallbacks);
+    CxPlatDataPath Datapath(nullptr, &ConnRecvCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1314,7 +1314,7 @@ TEST_P(DataPathTest, TcpDataClient)
 
 TEST_P(DataPathTest, TcpDataServer)
 {
-    CxPlatDataPath Datapath(nullptr, &TcpRecvCallbacks);
+    CxPlatDataPath Datapath(nullptr, &ConnRecvCallbacks);
     if (!Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_TCP)) {
         GTEST_SKIP_("TCP is not supported");
     }
@@ -1378,7 +1378,7 @@ TEST_F(DataPathTest, XdpRuleAddOomCleanup)
     }
 
     QUIC_GLOBAL_EXECUTION_CONFIG Config = { QUIC_GLOBAL_EXECUTION_CONFIG_FLAG_NONE, 0, 1, {0} };
-    CxPlatDataPath Datapath(&EmptyUdpCallbacks, nullptr, 0, &Config);
+    CxPlatDataPath Datapath(&EmptyDgramCallbacks, nullptr, 0, &Config);
     VERIFY_QUIC_SUCCESS(Datapath.GetInitStatus());
     ASSERT_TRUE(Datapath.IsSupported(CXPLAT_DATAPATH_FEATURE_RAW, CXPLAT_SOCKET_FLAG_XDP));
 
